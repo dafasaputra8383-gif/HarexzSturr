@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>HAREXZ NESIA · Payment Gateway</title>
+  <!-- Font Awesome 6 (free) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Google Fonts: modern & elegant -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none; /* membuat efek premium, tetap bisa copy nomor dengan klik */
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 30%, #0a0f1e, #03050b);
+      font-family: 'Inter', 'Space Grotesk', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* CANVAS partikel dinamis */
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* kontainer utama - efek glassmorphism + neon glow */
+    .payment-card {
+      position: relative;
+      z-index: 10;
+      max-width: 560px;
+      width: 100%;
+      background: rgba(15, 20, 35, 0.55);
+      backdrop-filter: blur(12px);
+      border-radius: 3rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.05) inset, 0 0 20px rgba(0, 255, 255, 0.15);
+      transition: transform 0.3s ease, box-shadow 0.3s;
+      backdrop-filter: blur(14px);
+    }
+
+    .payment-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 32px 55px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 255, 255, 0.3) inset, 0 0 28px rgba(0, 210, 255, 0.3);
+    }
+
+    /* inner space */
+    .card-inner {
+      padding: 2rem 1.8rem 2.2rem;
+    }
+
+    /* header + profil */
+    .profile-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .avatar-wrap {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00f2fe, #4facfe);
+      padding: 3px;
+      margin-bottom: 1rem;
+      box-shadow: 0 8px 20px rgba(0, 242, 254, 0.4);
+      transition: 0.2s;
+      animation: floatGlow 3s infinite alternate;
+    }
+
+    @keyframes floatGlow {
+      0% {
+        box-shadow: 0 5px 15px rgba(0, 242, 254, 0.3);
+        transform: scale(1);
+      }
+      100% {
+        box-shadow: 0 15px 30px rgba(79, 172, 254, 0.6);
+        transform: scale(1.02);
+      }
+    }
+
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,240,0.7);
+      background: #111;
+    }
+
+    .store-name {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(120deg, #FFF8E7, #9efff0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      margin-top: 0.25rem;
+    }
+
+    .store-tag {
+      font-size: 0.75rem;
+      color: #b9f6ff;
+      background: rgba(0, 210, 210, 0.2);
+      padding: 0.2rem 1rem;
+      border-radius: 40px;
+      backdrop-filter: blur(2px);
+      font-weight: 500;
+    }
+
+    /* DANA section — fokus utama */
+    .dana-box {
+      background: linear-gradient(135deg, rgba(0, 30, 40, 0.7), rgba(0, 0, 0, 0.5));
+      border-radius: 2rem;
+      padding: 1.3rem 1rem;
+      margin: 1.8rem 0;
+      border: 1px solid rgba(0, 255, 200, 0.4);
+      transition: all 0.25s;
+      backdrop-filter: blur(4px);
+    }
+
+    .dana-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .dana-header i {
+      font-size: 2rem;
+      color: #00e0ff;
+      filter: drop-shadow(0 0 6px cyan);
+    }
+
+    .dana-header h3 {
+      font-size: 1.7rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #c0fffc, #6effe8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .nomor-container {
+      background: #0b0f1c;
+      padding: 0.9rem;
+      border-radius: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      border: 1px solid #2affd0;
+      box-shadow: 0 0 8px rgba(0,255,200,0.3);
+    }
+
+    .nomor-number {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      font-family: 'Space Grotesk', monospace;
+      background: linear-gradient(145deg, #fff, #b5fff0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      background: rgba(0, 230, 200, 0.15);
+      border: 1px solid #2effe0;
+      padding: 0.5rem 1rem;
+      border-radius: 40px;
+      color: #9efff0;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(10px);
+    }
+
+    .copy-btn:hover {
+      background: #00ccbb30;
+      color: white;
+      border-color: #0effe6;
+      box-shadow: 0 0 12px cyan;
+      transform: scale(0.97);
+    }
+
+    .an-note {
+      text-align: center;
+      margin-top: 0.8rem;
+      font-size: 0.85rem;
+      color: #acfff0;
+      background: rgba(0,0,0,0.4);
+      display: inline-block;
+      width: auto;
+      padding: 0.2rem 1rem;
+      border-radius: 40px;
+      letter-spacing: 1px;
+    }
+
+    /* QRIS section */
+    .qris-section {
+      background: rgba(0, 0, 0, 0.4);
+      border-radius: 1.8rem;
+      padding: 1.2rem;
+      text-align: center;
+      margin: 1.8rem 0;
+      border: 1px solid rgba(255, 220, 100, 0.5);
+      transition: 0.2s;
+    }
+
+    .qris-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .qris-title i {
+      font-size: 1.8rem;
+      color: #ffd966;
+      filter: drop-shadow(0 0 4px gold);
+    }
+
+    .qris-title span {
+      font-size: 1.6rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #FFDF85, #FFBC3C);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .qris-img-wrapper {
+      background: #fffef7;
+      padding: 10px;
+      border-radius: 28px;
+      display: inline-block;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3), 0 0 0 2px rgba(255,215,0,0.5);
+      transition: 0.3s ease;
+    }
+
+    .qris-img-wrapper img {
+      width: 180px;
+      height: auto;
+      border-radius: 18px;
+      display: block;
+      margin: 0 auto;
+      transition: transform 0.2s;
+    }
+
+    .qris-img-wrapper:hover {
+      transform: scale(1.02);
+      box-shadow: 0 20px 30px rgba(0,0,0,0.5), 0 0 0 3px #ffcf4a;
+    }
+
+    /* footer cta */
+    .footer-note {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.75rem;
+      color: #8096aa;
+      border-top: 1px dashed rgba(100, 200, 200, 0.3);
+      padding-top: 1rem;
+    }
+
+    /* notifikasi */
+    .toast-msg {
+      position: fixed;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #1e2a2fe6;
+      backdrop-filter: blur(12px);
+      padding: 10px 20px;
+      border-radius: 60px;
+      color: #afffec;
+      font-weight: 500;
+      z-index: 999;
+      opacity: 0;
+      transition: 0.2s;
+      pointer-events: none;
+      font-size: 0.9rem;
+      border: 1px solid cyan;
+      box-shadow: 0 0 16px cyan;
+      white-space: nowrap;
+    }
+
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* efek teks gradasi */
+    @media (max-width: 500px) {
+      .card-inner {
+        padding: 1.5rem;
+      }
+      .nomor-number {
+        font-size: 1.3rem;
+      }
+      .store-name {
+        font-size: 1.7rem;
+      }
+      .qris-img-wrapper img {
+        width: 150px;
+      }
+      .copy-btn {
+        padding: 0.4rem 0.9rem;
+      }
+    }
+
+    /* glitch-text optional */
+    .glow-text {
+      text-shadow: 0 0 3px cyan;
+    }
+
+    button {
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Canvas partikel background -->
+  <canvas id="particle-canvas"></canvas>
+
+  <div class="payment-card">
+    <div class="card-inner">
+      <!-- Profile & nama web: HAREXZ NESIA -->
+      <div class="profile-section">
+        <div class="avatar-wrap">
+          <img src="https://files.catbox.moe/ktyy4j.jpg" alt="profil HAREXZ NESIA" crossorigin="anonymous" referrerpolicy="no-referrer">
+        </div>
+        <div class="store-name">HAREXZ NESIA</div>
+        <div class="store-tag"><i class="fas fa-crown"></i> verified merchant · trusted</div>
+      </div>
+
+      <!-- DANA info utama -->
+      <div class="dana-box">
+        <div class="dana-header">
+          <i class="fab fa-dochub"></i>
+          <h3>DANA</h3>
+          <i class="fas fa-wallet"></i>
+        </div>
+        <div class="nomor-container">
+          <span class="nomor-number" id="danaNumber">085881287863</span>
+          <button class="copy-btn" id="copyDanaBtn"><i class="far fa-copy"></i> Salin</button>
+        </div>
+        <div style="display: flex; justify-content: center;">
+          <div class="an-note"><i class="fas fa-user-check"></i> A/N : JUNIO</div>
+        </div>
+      </div>
+
+      <!-- QRIS area -->
+      <div class="qris-section">
+        <div class="qris-title">
+          <i class="fas fa-qrcode"></i>
+          <span>QRIS</span>
+          <i class="fas fa-mobile-alt"></i>
+        </div>
+        <div class="qris-img-wrapper">
+          <img src="https://files.catbox.moe/tz5sik.jpg" alt="QRIS HAREXZ NESIA" id="qrisImage">
+        </div>
+        <div style="font-size: 0.7rem; margin-top: 12px; color: #d4ffdd;">Scan pakai Gopay, OVO, DANA, LinkAja ✨</div>
+      </div>
+
+      <div class="footer-note">
+        <i class="fas fa-shield-alt"></i> Pembayaran aman & instan • Terima kasih <i class="fas fa-heart" style="color: #ff77aa;"></i>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastCopy" class="toast-msg">📋 Nomor DANA disalin!</div>
+
+  <script>
+    (function() {
+      // ---------------------- PARTIKEL SUPER KEREN --------------------------
+      const canvas = document.getElementById('particle-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let particles = [];
+
+      function initCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+      }
+
+      class Particle {
+        constructor() {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height;
+          this.size = Math.random() * 3 + 1.2;
+          this.speedX = (Math.random() - 0.5) * 0.45;
+          this.speedY = (Math.random() - 0.5) * 0.35 + 0.1;
+          this.color = `hsla(${Math.random() * 60 + 160}, 85%, 65%, ${Math.random() * 0.5 + 0.3})`; // cyan / biru / aqua
+          this.opacity = Math.random() * 0.6 + 0.2;
+        }
+        update() {
+          this.x += this.speedX;
+          this.y += this.speedY;
+          if (this.x < -20) this.x = width + 20;
+          if (this.x > width + 20) this.x = -20;
+          if (this.y < -20) this.y = height + 20;
+          if (this.y > height + 20) this.y = -20;
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = '#0efff0';
+          ctx.fill();
+          // efek glow kecil
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      function initParticles(count = 110) {
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          particles.push(new Particle());
+        }
+      }
+
+      function animateParticles() {
+        if (!ctx) return;
+        ctx.clearRect(0, 0, width, height);
+        // gradasi latar semi transparan untuk efek trailing halus
+        ctx.fillStyle = 'rgba(3, 5, 11, 0.15)';
+        ctx.fillRect(0, 0, width, height);
+        for (let p of particles) {
+          p.update();
+          p.draw();
+        }
+        requestAnimationFrame(animateParticles);
+      }
+
+      function handleResize() {
+        initCanvas();
+        initParticles(130);
+      }
+
+      initCanvas();
+      initParticles(130);
+      animateParticles();
+
+      window.addEventListener('resize', () => {
+        handleResize();
+      });
+
+      // ========== FITUR COPY NOMOR DANA + NOTIF ==========
+      const danaNumberElement = document.getElementById('danaNumber');
+      const copyBtn = document.getElementById('copyDanaBtn');
+      const toast = document.getElementById('toastCopy');
+
+      // fungsi copy & toast
+      function copyToClipboard(text, successMessage = "📋 Nomor DANA disalin!") {
+        if (!navigator.clipboard) {
+          // fallback lama
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+          showToast(successMessage);
+          return;
+        }
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMessage);
+        }).catch(() => {
+          showToast("Gagal menyalin, silakan manual", true);
+        });
+      }
+
+      function showToast(msg, isError = false) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        if (!isError) {
+          toast.style.border = '1px solid cyan';
+          toast.style.color = '#c6fff0';
+        } else {
+          toast.style.border = '1px solid #ff8866';
+          toast.style.color = '#ffbc9a';
+        }
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2000);
+      }
+
+      copyBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const rawNumber = "085881287863";
+        copyToClipboard(rawNumber, "✅ Nomor DANA 085881287863 tersalin!");
+      });
+
+      // efek tambahan: klik pada nomor juga bisa copy (opsi user friendly)
+      danaNumberElement.style.cursor = 'pointer';
+      danaNumberElement.addEventListener('click', () => {
+        copyToClipboard("085881287863", "🔁 Nomor disalin! (085881287863)");
+      });
+
+      // efek hover pada QRIS untuk zoom (sudah dengan css)
+      // ====== validasi gambar error handling (jika terjadi broken link, default placeholder tidak merusak style)
+      const qrisImg = document.querySelector('.qris-img-wrapper img');
+      if (qrisImg) {
+        qrisImg.addEventListener('error', () => {
+          qrisImg.src = 'https://placehold.co/300x300/1a2634/37ffd5?text=QRIS+SCAN';
+          qrisImg.alt = 'QRIS placeholder';
+        });
+      }
+      const profilImg = document.querySelector('.avatar-wrap img');
+      if (profilImg) {
+        profilImg.addEventListener('error', () => {
+          profilImg.src = 'https://placehold.co/200x200/0f172a/cyan?text=HAREXZ+NESIA';
+        });
+      }
+
+      // floating + glass tambahan efek partikel terhubung dengan cursor? optional
+      // improve mobile touch friendly
+      let mouseX = null, mouseY = null;
+      document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+        // membuat partikel bergerak sedikit lebih dinamis saat mouse (opsi interaksi)
+        if (particles.length) {
+          // tidak semua, tapi memberikan 'push' pada partikel terdekat (light effect)
+          for (let i = 0; i < particles.length; i++) {
+            let dx = particles[i].x - mouseX;
+            let dy = particles[i].y - mouseY;
+            let distance = Math.sqrt(dx*dx + dy*dy);
+            if (distance < 70 && distance > 5) {
+              let angle = Math.atan2(dy, dx);
+              let force = (70 - distance) / 300;
+              particles[i].x += Math.cos(angle) * force * 1.2;
+              particles[i].y += Math.sin(angle) * force * 1.2;
+            }
+          }
+        }
+      });
+      
+      // efek ripple shadow yang dinamis saat klik card
+      const cardElem = document.querySelector('.payment-card');
+      if(cardElem) {
+        cardElem.addEventListener('click', (e) => {
+          if(e.target.closest('.copy-btn') || e.target.closest('.nomor-number')) return;
+          // efek kilat subtle card
+          cardElem.style.transform = 'scale(0.99)';
+          setTimeout(() => {
+            cardElem.style.transform = '';
+          }, 130);
+        });
+      }
+
+      // dynamic refresh partikel pada resize sudah
+      // Memastikan bahwa angka dan QRIS tampil sesuai.
+      console.log('HAREXZ NESIA payment dengan partikel & gaya mewah ✅');
+    })();
+  </script>
+</body>
+</html>
